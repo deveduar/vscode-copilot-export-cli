@@ -688,6 +688,7 @@ def write_metadata(
         "session_records": [
             {
                 "id": session.session_id,
+                "title": session.title,
                 "created_at": session.created_at,
                 "updated_at": session.updated_at,
             }

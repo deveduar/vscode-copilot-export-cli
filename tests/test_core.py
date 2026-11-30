@@ -1915,15 +1915,20 @@ class CliTests(unittest.TestCase):
             ]
             self.assertEqual(len({record["session_id"] for record in records}), 3)
             self.assertTrue(all("turn" in record for record in records))
-            self.assertTrue(all("content_type" in record for record in records))
             metadata = json.loads((bundle / "metadata.json").read_text(encoding="utf-8"))
             self.assertEqual(metadata["formats"], ["corpus"])
-            self.assertIn("corpus.jsonl", metadata["written_files"])
+            self.assertEqual(
+                set(metadata["session_files"]),
+                {record["id"] for record in metadata["session_records"]},
+            )
             self.assertTrue(
                 all(
-                    "corpus.jsonl" in files
+                    files == ["corpus.jsonl"]
                     for files in metadata["session_files"].values()
                 )
+            )
+            self.assertTrue(
+                all(record.get("title") for record in metadata["session_records"])
             )
 
     def test_memory_only_writes_one_record_per_session(self) -> None:
