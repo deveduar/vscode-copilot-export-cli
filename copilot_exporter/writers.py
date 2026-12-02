@@ -16,7 +16,6 @@ from .progress import Progress
 METADATA_NAME = "metadata.json"
 DEFAULT_MAX_SESSION_MD_BYTES = 1_000_000
 STREAM_FILES = {
-    "jsonl": "history.jsonl",
     "corpus": "corpus.jsonl",
     "memory": "memory.jsonl",
 }
@@ -42,7 +41,7 @@ class WriteOptions:
     filter_key: str = ""
     split_long_sessions: bool = False
     max_session_md_bytes: int = DEFAULT_MAX_SESSION_MD_BYTES
-    jsonl_compact: bool = False
+    corpus_compact: bool = False
     run_stamp: str = ""
     run_label: str = "full"
 
@@ -200,7 +199,7 @@ def _usage_summary(sessions: Sequence[Session]) -> Dict[str, Any]:
     }
 
 
-def _iter_jsonl_records(
+def _iter_corpus_records(
     sessions: List[Session],
     workspaces: Dict[str, Any],
     compact: bool,
@@ -276,7 +275,7 @@ def _iter_jsonl_records(
                 yield record
 
 
-def _jsonl_document(
+def _corpus_document(
     sessions: List[Session],
     workspaces: Dict[str, Any],
     compact: bool = False,
@@ -285,7 +284,7 @@ def _jsonl_document(
 
     lines = [
         json.dumps(record, ensure_ascii=False, sort_keys=True)
-        for record in _iter_jsonl_records(sessions, workspaces, compact)
+        for record in _iter_corpus_records(sessions, workspaces, compact)
     ]
     return "\n".join(lines) + ("\n" if lines else "")
 
@@ -448,18 +447,18 @@ def _relative(path: Path, output: Path) -> str:
         return str(path)
 
 
-def _write_jsonl_bundle(
+def _write_corpus_bundle(
     sessions: List[Session],
     workspaces: Dict[str, Any],
     options: WriteOptions,
     result: RunResult,
     progress: Optional[Progress] = None,
-    filename: str = "history.jsonl",
 ) -> None:
-    """Write a single JSONL stream for this export run."""
+    """Write the corpus JSONL stream for this export run."""
 
+    filename = STREAM_FILES["corpus"]
     target = options.output / filename
-    _write_text(target, _jsonl_document(sessions, workspaces, options.jsonl_compact))
+    _write_text(target, _corpus_document(sessions, workspaces, options.corpus_compact))
     relative = _relative(target, options.output)
     result.written_files.append(relative)
     for session in sessions:
@@ -646,15 +645,8 @@ def write_exports(
         for fmt in stream_formats:
             if fmt == "memory":
                 _write_memory_bundle(sessions, workspaces, options, result, progress)
-            else:
-                _write_jsonl_bundle(
-                    sessions,
-                    workspaces,
-                    options,
-                    result,
-                    progress,
-                    filename=STREAM_FILES[fmt],
-                )
+            elif fmt == "corpus":
+                _write_corpus_bundle(sessions, workspaces, options, result, progress)
         return result
     finally:
         if progress is not None:
@@ -681,7 +673,7 @@ def write_metadata(
         "layout": {
             "split_long_sessions": options.split_long_sessions,
             "max_session_md_bytes": options.max_session_md_bytes,
-            "jsonl_compact": options.jsonl_compact,
+            "corpus_compact": options.corpus_compact,
         },
         "output_dir": str(output),
         "sources": options.sources,

@@ -460,7 +460,7 @@ class JsonlReaderTests(unittest.TestCase):
                         "--output",
                         str(jsonl_output),
                         "--format",
-                        "jsonl",
+                        "corpus",
                         "--turns",
                         "1",
                         "--quiet",
@@ -470,7 +470,7 @@ class JsonlReaderTests(unittest.TestCase):
             )
             records = [
                 json.loads(line)
-                for line in (first_bundle(jsonl_output) / "history.jsonl")
+                for line in (first_bundle(jsonl_output) / "corpus.jsonl")
                 .read_text(encoding="utf-8")
                 .splitlines()
             ]
@@ -929,7 +929,7 @@ class JsonlReaderTests(unittest.TestCase):
                         "--format",
                         "markdown",
                         "--format",
-                        "jsonl",
+                        "corpus",
                         "--conversation",
                         "--no-omission-markers",
                         "--turns",
@@ -948,7 +948,7 @@ class JsonlReaderTests(unittest.TestCase):
 
             records = [
                 json.loads(line)
-                for line in (bundle / "history.jsonl").read_text(encoding="utf-8").splitlines()
+                for line in (bundle / "corpus.jsonl").read_text(encoding="utf-8").splitlines()
             ]
             self.assertTrue(any(record["role"] == "omission" for record in records))
             self.assertFalse(
@@ -1465,7 +1465,7 @@ class CliTests(unittest.TestCase):
                     "--format",
                     "markdown",
                     "--format",
-                    "jsonl",
+                    "corpus",
                     "--quiet",
                 ]
             )
@@ -1473,10 +1473,10 @@ class CliTests(unittest.TestCase):
             bundle = first_bundle(output)
             markdown_files = list(bundle.rglob("*.md"))
             self.assertEqual(len(markdown_files), 3)
-            self.assertTrue((bundle / "history.jsonl").is_file())
+            self.assertTrue((bundle / "corpus.jsonl").is_file())
             records = [
                 json.loads(line)
-                for line in (bundle / "history.jsonl").read_text(encoding="utf-8").splitlines()
+                for line in (bundle / "corpus.jsonl").read_text(encoding="utf-8").splitlines()
             ]
             self.assertEqual(
                 len({record["session_id"] for record in records}),
@@ -1499,7 +1499,7 @@ class CliTests(unittest.TestCase):
                     "--output",
                     str(output),
                     "--format",
-                    "jsonl",
+                    "corpus",
                     "--turns",
                     "2",
                     "--content",
@@ -1515,7 +1515,7 @@ class CliTests(unittest.TestCase):
             bundle = first_bundle(output)
             records = [
                 json.loads(line)
-                for line in (bundle / "history.jsonl").read_text(encoding="utf-8").splitlines()
+                for line in (bundle / "corpus.jsonl").read_text(encoding="utf-8").splitlines()
             ]
             self.assertTrue(records)
             self.assertEqual({record["turn"] for record in records}, {2})
@@ -1614,7 +1614,7 @@ class CliTests(unittest.TestCase):
         self.assertTrue(truncated_content.startswith("[... truncated 5000 characters; kept last 20000]"))
         self.assertTrue(truncated_content.endswith(original[-20_000:]))
 
-    def test_multiple_formats_write_session_json_and_history_jsonl(self) -> None:
+    def test_multiple_formats_write_session_json_and_corpus_jsonl(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             fixture = make_fixture(Path(tmp) / "fixture")
             output = Path(tmp) / "output"
@@ -1627,7 +1627,7 @@ class CliTests(unittest.TestCase):
                     "--format",
                     "json",
                     "--format",
-                    "jsonl",
+                    "corpus",
                     "--jsonl-compact",
                     "--quiet",
                 ]
@@ -1640,18 +1640,18 @@ class CliTests(unittest.TestCase):
                 if path.name != "metadata.json" and not path.name.startswith(".")
             ]
             self.assertEqual(len(session_json_files), 3)
-            self.assertTrue((bundle / "history.jsonl").is_file())
+            self.assertTrue((bundle / "corpus.jsonl").is_file())
             records = [
                 json.loads(line)
-                for line in (bundle / "history.jsonl").read_text(encoding="utf-8").splitlines()
+                for line in (bundle / "corpus.jsonl").read_text(encoding="utf-8").splitlines()
             ]
             self.assertTrue(any(record["type"] == "session" for record in records))
             metadata = json.loads((bundle / "metadata.json").read_text(encoding="utf-8"))
-            self.assertEqual(metadata["formats"], ["json", "jsonl"])
+            self.assertEqual(metadata["formats"], ["json", "corpus"])
             self.assertTrue(
                 all(
                     any(path.endswith(".json") for path in files)
-                    and "history.jsonl" in files
+                    and "corpus.jsonl" in files
                     for files in metadata["session_files"].values()
                 )
             )
@@ -1661,7 +1661,7 @@ class CliTests(unittest.TestCase):
             build_parser().parse_args(["--json-layout", "both"])
         self.assertEqual(error.exception.code, 2)
 
-    def test_jsonl_is_a_direct_output_format(self) -> None:
+    def test_corpus_is_a_direct_output_format(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             fixture = make_fixture(Path(tmp) / "fixture")
             output = Path(tmp) / "output"
@@ -1673,15 +1673,15 @@ class CliTests(unittest.TestCase):
                         "--output",
                         str(output),
                         "--format",
-                        "jsonl",
+                        "corpus",
                         "--quiet",
                     ]
                 ),
                 EXIT_OK,
             )
             bundle = first_bundle(output)
-            self.assertTrue((bundle / "history.jsonl").is_file())
-            self.assertFalse((bundle / "corpus.jsonl").exists())
+            self.assertTrue((bundle / "corpus.jsonl").is_file())
+            self.assertFalse(any(bundle.rglob("*.md")))
             self.assertFalse((bundle / "memory.jsonl").exists())
             self.assertFalse(
                 [
@@ -1691,7 +1691,7 @@ class CliTests(unittest.TestCase):
                 ]
             )
             metadata = json.loads((bundle / "metadata.json").read_text(encoding="utf-8"))
-            self.assertEqual(metadata["formats"], ["jsonl"])
+            self.assertEqual(metadata["formats"], ["corpus"])
 
     def test_usage_summary_coverage_uses_selected_turns(self) -> None:
         session = Session(
@@ -1848,7 +1848,7 @@ class CliTests(unittest.TestCase):
                         "--output",
                         str(output),
                         "--format",
-                        "jsonl",
+                        "corpus",
                         "--jsonl-compact",
                         "--quiet",
                     ]
@@ -1857,7 +1857,7 @@ class CliTests(unittest.TestCase):
             )
             records = [
                 json.loads(line)
-                for line in (first_bundle(output) / "history.jsonl")
+                for line in (first_bundle(output) / "corpus.jsonl")
                 .read_text(encoding="utf-8")
                 .splitlines()
             ]
@@ -1872,9 +1872,9 @@ class CliTests(unittest.TestCase):
     def test_format_choices_and_compact_validation(self) -> None:
         parser = build_parser()
         args = parser.parse_args(
-            ["--format", "jsonl", "--format", "corpus", "--format", "memory"]
+            ["--format", "corpus", "--format", "memory"]
         )
-        self.assertEqual(args.formats, ["jsonl", "corpus", "memory"])
+        self.assertEqual(args.formats, ["corpus", "memory"])
         self.assertTrue(
             parser.parse_args(["--format", "corpus", "--jsonl-compact"]).jsonl_compact
         )
@@ -1905,8 +1905,9 @@ class CliTests(unittest.TestCase):
             )
             bundle = first_bundle(output)
             self.assertTrue((bundle / "corpus.jsonl").is_file())
-            self.assertFalse((bundle / "history.jsonl").exists())
+            self.assertFalse(any(bundle.rglob("*.md")))
             self.assertFalse((bundle / "memory.jsonl").exists())
+            self.assertFalse(any(p.suffix == ".json" and p.name != "metadata.json" for p in bundle.rglob("*.json")))
             records = [
                 json.loads(line)
                 for line in (bundle / "corpus.jsonl")
@@ -1951,7 +1952,7 @@ class CliTests(unittest.TestCase):
             )
             bundle = first_bundle(output)
             self.assertTrue((bundle / "memory.jsonl").is_file())
-            self.assertFalse((bundle / "history.jsonl").exists())
+            self.assertFalse((bundle / "corpus.jsonl").exists())
             self.assertFalse((bundle / "corpus.jsonl").exists())
             records = [
                 json.loads(line)
@@ -2137,7 +2138,7 @@ class CliTests(unittest.TestCase):
                         "--format",
                         "json",
                         "--format",
-                        "jsonl",
+                        "corpus",
                         "--format",
                         "corpus",
                         "--format",
@@ -2148,7 +2149,7 @@ class CliTests(unittest.TestCase):
                 EXIT_OK,
             )
             bundle = first_bundle(output)
-            for filename in ("history.jsonl", "corpus.jsonl", "memory.jsonl"):
+            for filename in ("corpus.jsonl", "corpus.jsonl", "memory.jsonl"):
                 self.assertTrue((bundle / filename).is_file())
             self.assertEqual(len(list(bundle.rglob("*.md"))), 3)
             session_json_files = [
@@ -2159,13 +2160,13 @@ class CliTests(unittest.TestCase):
             self.assertEqual(len(session_json_files), 3)
             metadata = json.loads((bundle / "metadata.json").read_text(encoding="utf-8"))
             self.assertEqual(
-                metadata["formats"], ["md", "json", "jsonl", "corpus", "memory"]
+                metadata["formats"], ["md", "json", "corpus", "memory"]
             )
             for files in metadata["session_files"].values():
                 self.assertTrue(
                     all(
                         filename in files
-                        for filename in ("history.jsonl", "corpus.jsonl", "memory.jsonl")
+                        for filename in ("corpus.jsonl", "corpus.jsonl", "memory.jsonl")
                     )
                 )
                 self.assertTrue(any(path.endswith(".md") for path in files))
@@ -2264,7 +2265,7 @@ class CliTests(unittest.TestCase):
                         "--output",
                         str(output),
                         "--format",
-                        "jsonl",
+                        "corpus",
                         "--format",
                         "corpus",
                         "--jsonl-compact",
@@ -2274,7 +2275,7 @@ class CliTests(unittest.TestCase):
                 EXIT_OK,
             )
             bundle = first_bundle(output)
-            for filename in ("history.jsonl", "corpus.jsonl"):
+            for filename in ("corpus.jsonl", "corpus.jsonl"):
                 records = [
                     json.loads(line)
                     for line in (bundle / filename).read_text(encoding="utf-8").splitlines()
@@ -2349,7 +2350,7 @@ class CliTests(unittest.TestCase):
                             "--content",
                             "prompts",
                             "--format",
-                            "jsonl",
+                            "corpus",
                             "--format",
                             "corpus",
                             "--format",
@@ -2363,9 +2364,9 @@ class CliTests(unittest.TestCase):
                 )
             self.assertFalse(output.exists())
             self.assertIn("_before-review", stdout.getvalue())
-            self.assertIn("Formats: jsonl, corpus, memory", stdout.getvalue())
+            self.assertIn("Formats: corpus, memory", stdout.getvalue())
             self.assertIn("Planned files:", stdout.getvalue())
-            for filename in ("history.jsonl", "corpus.jsonl", "memory.jsonl", "metadata.json"):
+            for filename in ("corpus.jsonl", "corpus.jsonl", "memory.jsonl", "metadata.json"):
                 self.assertIn(f"  {filename}", stdout.getvalue())
 
     def test_exit_codes(self) -> None:
@@ -2504,20 +2505,20 @@ class CliTests(unittest.TestCase):
             )
             self.assertEqual(
                 capabilities["formats"],
-                ["markdown", "json", "jsonl", "corpus", "memory"],
+                ["markdown", "json", "corpus", "memory"],
             )
             self.assertEqual(capabilities["format_files"]["corpus"], "corpus.jsonl")
             self.assertEqual(capabilities["format_files"]["memory"], "memory.jsonl")
             self.assertEqual(
                 capabilities["options"]["jsonl_compact"]["requires_any"],
-                ["jsonl", "corpus"],
+                ["corpus"],
             )
             self.assertNotIn(
                 "requires", capabilities["options"]["jsonl_compact"]
             )
             self.assertEqual(
                 capabilities["presets"]["full"]["formats"],
-                ["markdown", "json", "jsonl", "corpus", "memory"],
+                ["markdown", "json", "corpus", "memory"],
             )
             self.assertFalse(capabilities["writes"])
 
@@ -2525,7 +2526,7 @@ class CliTests(unittest.TestCase):
             with redirect_stdout(text_stdout):
                 self.assertEqual(main(["--capabilities"]), EXIT_OK)
             self.assertIn(
-                "Formats: markdown, json, jsonl, corpus, memory",
+                "Formats: markdown, json, corpus, memory",
                 text_stdout.getvalue(),
             )
 

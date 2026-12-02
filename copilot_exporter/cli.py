@@ -39,8 +39,8 @@ EXIT_OK = 0
 EXIT_SOURCE_ERROR = 1
 EXIT_NO_DATA = 2
 
-FORMAT_CHOICES = ("markdown", "json", "jsonl", "corpus", "memory")
-JSONL_COMPACT_FORMATS = ("jsonl", "corpus")
+FORMAT_CHOICES = ("markdown", "json", "corpus", "memory")
+JSONL_COMPACT_FORMATS = ("corpus",)
 
 CONTENT_DESCRIPTIONS = {
     "prompts": "User requests.",
@@ -130,16 +130,16 @@ def build_parser() -> argparse.ArgumentParser:
         dest="formats",
         help=(
             "Output format; repeat to write multiple formats. corpus writes a flat "
-            "typed-part stream, memory writes one structured record per session, "
-            "and jsonl writes history.jsonl. Defaults to markdown and json."
+            "typed-part stream and memory writes one structured record per session. "
+            "Defaults to markdown and json."
         ),
     )
     parser.add_argument(
         "--jsonl-compact",
         action="store_true",
         help=(
-            "Write a flat stream with one session header and omit repeated session "
-            "metadata from part/usage records (requires --format jsonl or --format corpus)."
+            "Write corpus.jsonl with one session header and omit repeated session "
+            "metadata from part/usage records (requires --format corpus)."
         ),
     )
     parser.add_argument(
@@ -500,7 +500,6 @@ def _capabilities_payload() -> Dict[str, object]:
         "format_files": {
             "markdown": "per-session .md",
             "json": "per-session .json",
-            "jsonl": "history.jsonl",
             "corpus": "corpus.jsonl",
             "memory": "memory.jsonl",
         },
@@ -531,8 +530,7 @@ def _capabilities_payload() -> Dict[str, object]:
             "jsonl_compact": {
                 "requires_any": list(JSONL_COMPACT_FORMATS),
                 "description": (
-                    "Share session metadata in one header per session; requires at "
-                    "least one of jsonl or corpus and changes only those flat streams."
+                    "Share session metadata in one header per session in corpus.jsonl."
                 ),
             },
             "split_long_sessions": {
@@ -744,7 +742,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             else args.max_session_md_bytes
         ),
         split_long_sessions=args.split_long_sessions,
-        jsonl_compact=args.jsonl_compact,
+        corpus_compact=args.jsonl_compact,
         run_label=run_label,
         filter_key=filter_key,
         filter_metadata={

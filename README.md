@@ -8,7 +8,7 @@ A cross-platform CLI for exporting locally stored GitHub Copilot chats from VS C
 - Combines matching records from available local stores and best-effort prompt history.
 - Preserves inline references in assistant text and exports prompts, answers, reasoning, tool calls/results, edits, and other stored parts as selectable categories.
 - Preserves token-usage data reported by the source.
-- Writes Markdown and JSON per session, plus three distinct run-wide products: `history.jsonl` (legacy typed parts), `corpus.jsonl` (flat typed parts and usage), and `memory.jsonl` (one structured record per session), with a metadata index for each run.
+- Writes Markdown and JSON per session, plus run-wide products: `corpus.jsonl` (flat typed parts and usage) and `memory.jsonl` (one structured record per session), with a metadata index for each run.
 
 An export represents the data the editor persisted and this tool can recognize. Separate prompt history may not be associable with a particular assistant session. Inline references in assistant text are rendered as readable labels to keep the prose flowing; Markdown does not promise to reproduce their full URI or path.
 
@@ -53,14 +53,14 @@ python3 copilot_export.py --help
 
 # Choose output formats; repeat --format to combine them.
 python3 copilot_export.py --format markdown
-python3 copilot_export.py --format markdown --format jsonl
-python3 copilot_export.py --format markdown --format json --format jsonl
+python3 copilot_export.py --format markdown --format corpus
+python3 copilot_export.py --format markdown --format json --format corpus
 python3 copilot_export.py --format corpus
 python3 copilot_export.py --format memory
-python3 copilot_export.py --format jsonl --format corpus --format memory
+python3 copilot_export.py --format corpus --format memory
 
 # Write compact flat-stream records with shared session metadata in one header.
-python3 copilot_export.py --format jsonl --jsonl-compact
+python3 copilot_export.py --format corpus --jsonl-compact
 python3 copilot_export.py --format corpus --jsonl-compact
 
 # Export a conversation (prompts, answers, and readable reasoning).
@@ -68,7 +68,7 @@ python3 copilot_export.py --conversation
 
 # Select content explicitly; repeat --content to combine categories.
 python3 copilot_export.py --content prompts --content answers --content reasoning
-python3 copilot_export.py --content tool-results --format jsonl
+python3 copilot_export.py --content tool-results --format corpus
 python3 copilot_export.py --content tool-calls --content edits --content references
 python3 copilot_export.py --format markdown --conversation --no-omission-markers
 
@@ -115,7 +115,7 @@ python3 copilot_export.py --db "/path/to/Code/User/workspaceStorage/<workspace-h
 python3 copilot_export.py --output ./my_export
 ```
 
-Each run gets a new `<UTC timestamp>_<label>` directory under `--output`; numeric suffixes distinguish runs with the same timestamp and label. Markdown and JSON are written per session. `--format jsonl` writes `history.jsonl`, `--format corpus` writes `corpus.jsonl`, and `--format memory` writes `memory.jsonl`; each flat stream is written once per run. `--jsonl-compact` changes the `history.jsonl` and `corpus.jsonl` record layout, not `memory.jsonl`.
+Each run gets a new `<UTC timestamp>_<label>` directory under `--output`; numeric suffixes distinguish runs with the same timestamp and label. Markdown and JSON are written per session. `--format corpus` writes `corpus.jsonl` and `--format memory` writes `memory.jsonl`; each stream is written once per run. `--jsonl-compact` changes the `corpus.jsonl` record layout, not `memory.jsonl`.
 
 ### Default behavior
 
@@ -179,7 +179,7 @@ The `--conversation` preset selects prompts, answers, and readable stored reason
 
 Excluded tool parts are grouped into inline omission markers by default. `--no-omission-markers` removes those in-message notices; it does not change which content categories are selected, and omission details remain in metadata. Turn-gap notices are unaffected. Omission records use stable message/part indices rather than Markdown line numbers.
 
-Content, turn, and truncation filters are applied before writing, so they affect Markdown, per-session JSON, `history.jsonl`, `corpus.jsonl`, and `memory.jsonl` alike. `--jsonl-compact` changes only the `history.jsonl` and `corpus.jsonl` record layout; it requires at least one of `--format jsonl` or `--format corpus` but can be combined with other formats (`--format markdown --format json --format corpus --jsonl-compact`).
+Content, turn, and truncation filters are applied before writing, so they affect Markdown, per-session JSON, `corpus.jsonl`, and `memory.jsonl` alike. `--jsonl-compact` changes only the `corpus.jsonl` record layout; it requires `--format corpus` but can be combined with other formats (`--format markdown --format json --format corpus --jsonl-compact`).
 
 Serialized reasoning without readable text is excluded by default; `--include-raw-reasoning` includes it. When omission markers are enabled and reasoning is selected, these exclusions are labeled `serialized_reasoning omitted`. `--max-reasoning-chars` and `--max-tool-output-chars` truncate matching content; `--truncate-direction beginning` keeps the start instead. Truncated structured tool data is emitted as text.
 
@@ -197,7 +197,7 @@ Session selection is recorded under `filters.selection` in `metadata.json` and i
 
 ## Output layouts
 
-Each run gets a timestamped bundle. Markdown and JSON are organized by workspace and session; `history.jsonl`, `corpus.jsonl`, and `memory.jsonl` are written once per run when selected:
+Each run gets a timestamped bundle. Markdown and JSON are organized by workspace and session; `corpus.jsonl` and `memory.jsonl` are written once per run when selected:
 
 ```text
 export/
@@ -206,7 +206,6 @@ export/
     2026-11-04_latest-workspace-edit_project-name_short-id/
       2026-11-04_session-title.md
       2026-11-04_session-title.json
-    history.jsonl
     corpus.jsonl
     memory.jsonl
 ```
@@ -215,7 +214,7 @@ The workspace folder name uses its latest session date, a readable workspace nam
 
 Markdown files contain the conversation and session metadata in YAML frontmatter. Session JSON contains the session and its messages. When reported usage is available, it is included in Markdown frontmatter and JSON session data.
 
-`history.jsonl` and `corpus.jsonl` both contain the legacy flat layout: typed content-part records with session, turn, role, timestamp, and content, plus usage records when available. `--jsonl-compact` stores shared session metadata in one header per session in either flat stream. These streams can feed a downstream RAG ingestion pipeline; chunking, embeddings, and prompt/answer dataset preparation are outside this exporter's scope.
+`corpus.jsonl` contains the flat layout: typed content-part records with session, turn, role, timestamp, and content, plus usage records when available. `--jsonl-compact` stores shared session metadata in one header per session. This stream can feed a downstream RAG ingestion pipeline; chunking, embeddings, and prompt/answer dataset preparation are outside this exporter's scope.
 
 `memory.jsonl` is a separate product: exactly one structured record per selected root session, with `record_type: "session"`, `subagents: []`, the full `messages` and nested `parts`, source-reported `usage`, workspace, and creation/update times. Current Copilot sources expose no parent session IDs, so no hierarchy is fabricated. `--jsonl-compact` has no effect on this product.
 
