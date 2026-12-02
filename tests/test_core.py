@@ -2149,7 +2149,7 @@ class CliTests(unittest.TestCase):
                 EXIT_OK,
             )
             bundle = first_bundle(output)
-            for filename in ("corpus.jsonl", "corpus.jsonl", "memory.jsonl"):
+            for filename in ("corpus.jsonl", "memory.jsonl"):
                 self.assertTrue((bundle / filename).is_file())
             self.assertEqual(len(list(bundle.rglob("*.md"))), 3)
             session_json_files = [
@@ -2166,7 +2166,7 @@ class CliTests(unittest.TestCase):
                 self.assertTrue(
                     all(
                         filename in files
-                        for filename in ("corpus.jsonl", "corpus.jsonl", "memory.jsonl")
+                        for filename in ("corpus.jsonl", "memory.jsonl")
                     )
                 )
                 self.assertTrue(any(path.endswith(".md") for path in files))
@@ -2275,18 +2275,17 @@ class CliTests(unittest.TestCase):
                 EXIT_OK,
             )
             bundle = first_bundle(output)
-            for filename in ("corpus.jsonl", "corpus.jsonl"):
-                records = [
-                    json.loads(line)
-                    for line in (bundle / filename).read_text(encoding="utf-8").splitlines()
-                ]
-                headers = [record for record in records if record.get("type") == "session"]
-                parts = [record for record in records if record.get("type") == "part"]
-                self.assertEqual(len(headers), 3)
-                self.assertTrue(parts)
-                self.assertTrue(all("title" in record for record in headers))
-                self.assertTrue(all("title" not in record for record in parts))
-                self.assertTrue(all("workspace" not in record for record in parts))
+            records = [
+                json.loads(line)
+                for line in (bundle / "corpus.jsonl").read_text(encoding="utf-8").splitlines()
+            ]
+            headers = [record for record in records if record.get("type") == "session"]
+            parts = [record for record in records if record.get("type") == "part"]
+            self.assertEqual(len(headers), 3)
+            self.assertTrue(parts)
+            self.assertTrue(all("title" in record for record in headers))
+            self.assertTrue(all("title" not in record for record in parts))
+            self.assertTrue(all("workspace" not in record for record in parts))
 
     def test_split_long_markdown_preserves_messages(self) -> None:
         messages = [
@@ -2366,7 +2365,7 @@ class CliTests(unittest.TestCase):
             self.assertIn("_before-review", stdout.getvalue())
             self.assertIn("Formats: corpus, memory", stdout.getvalue())
             self.assertIn("Planned files:", stdout.getvalue())
-            for filename in ("corpus.jsonl", "corpus.jsonl", "memory.jsonl", "metadata.json"):
+            for filename in ("corpus.jsonl", "memory.jsonl", "metadata.json"):
                 self.assertIn(f"  {filename}", stdout.getvalue())
 
     def test_exit_codes(self) -> None:
