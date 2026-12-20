@@ -34,6 +34,25 @@ python3 copilot_export.py --list-sessions --json
 python3 copilot_export.py --list-sessions --last 5
 ```
 
+## Launcher protocol
+
+`launcher-exporter.json` declares the additive `ai-export-launcher` v1
+interface for a coordinating launcher. Native commands remain unchanged.
+
+```bash
+python3 copilot_export.py launcher manifest --json
+python3 copilot_export.py launcher check --json
+python3 copilot_export.py launcher sessions --json
+python3 copilot_export.py launcher source-probe --json
+python3 copilot_export.py launcher export --action conversation --output-dir ./export --run-label conversation --json
+```
+
+`manifest` prints the exact `launcher-exporter.json` object for remote launchers. `--source` maps to the native source selection and `--option key=value` passes
+supported launcher options. Read-only operations return `ready`, `no_data`, or
+`error`; export returns `ok`, `no_data`, or `error`. With `--json`, stdout is a
+single protocol envelope and diagnostics use stderr. Exit code `0` is success,
+`2` is `no_data`, and `1` is an error.
+
 For a concise Markdown conversation that keeps prompts, assistant answers, stored reasoning, and inline references while omitting standalone tool output:
 
 ```bash

@@ -2,6 +2,12 @@
 
 Notable product changes, reconstructed from the available development history. Dates describe development milestones, not versioned releases.
 
+## Unreleased
+
+### Added
+
+- Added `launcher-exporter.json` and the additive `launcher manifest|check|export|sessions|source-probe --json` protocol interface for `ai-export-launcher` v1. It maps launcher actions to the native CLI, derives export results from the current run metadata, and returns the manifest for remote launchers; native commands remain unchanged.
+
 ## 2026-11
 
 ### Added

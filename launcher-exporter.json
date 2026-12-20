@@ -1,0 +1,30 @@
+{
+  "protocol": "ai-export-launcher",
+  "protocol_version": 1,
+  "id": "copilot",
+  "entrypoint": "copilot_export.py",
+  "default_action": "conversation",
+  "actions": {
+    "answers": {"streams": [], "files": []},
+    "conversation": {"streams": [], "files": []},
+    "corpus": {"streams": ["corpus"], "files": ["corpus.jsonl"]},
+    "full": {"streams": ["corpus", "memory"], "files": ["corpus.jsonl", "memory.jsonl"]},
+    "json": {"streams": [], "files": []},
+    "markdown": {"streams": [], "files": []},
+    "memory": {"streams": ["memory"], "files": ["memory.jsonl"]},
+    "prompts": {"streams": [], "files": []},
+    "reasoning": {"streams": [], "files": []},
+    "tool-results": {"streams": [], "files": []}
+  },
+  "recipes": {
+    "broad": "full",
+    "conversation": "conversation",
+    "corpus": "corpus",
+    "markdown": "markdown",
+    "memory": "memory",
+    "prompts": "prompts",
+    "tools": "tool-results"
+  },
+  "source_env": ["COPILOT_SOURCE"],
+  "supports_dry_run": true
+}

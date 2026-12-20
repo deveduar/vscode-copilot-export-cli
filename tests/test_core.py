@@ -1131,6 +1131,45 @@ class AssemblyTests(unittest.TestCase):
 
 
 class CliTests(unittest.TestCase):
+    def test_launcher_protocol_check_probe_and_export(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            fixture = make_fixture(root / "fixture")
+            stdout = io.StringIO()
+            stderr = io.StringIO()
+            with redirect_stdout(stdout), redirect_stderr(stderr):
+                check_code = main(
+                    ["launcher", "check", "--source", str(fixture["root"]), "--json"]
+                )
+            check = json.loads(stdout.getvalue())
+            self.assertEqual(check_code, EXIT_OK)
+            self.assertEqual(check["status"], "ready")
+            self.assertGreater(check["session_count"], 0)
+
+            stdout = io.StringIO()
+            with redirect_stdout(stdout), redirect_stderr(io.StringIO()):
+                probe_code = main(
+                    ["launcher", "source-probe", "--source", str(fixture["root"]), "--json"]
+                )
+            probe = json.loads(stdout.getvalue())
+            self.assertEqual(probe_code, EXIT_OK)
+            self.assertTrue(probe["sessions"][0]["revision"])
+
+            output = root / "launcher-output"
+            stdout = io.StringIO()
+            with redirect_stdout(stdout), redirect_stderr(io.StringIO()):
+                export_code = main(
+                    [
+                        "launcher", "export", "--source", str(fixture["root"]),
+                        "--action", "corpus", "--output-dir", str(output),
+                        "--run-label", "protocol-test", "--json",
+                    ]
+                )
+            exported = json.loads(stdout.getvalue())
+            self.assertEqual(export_code, EXIT_OK)
+            self.assertEqual(exported["status"], "ok")
+            self.assertTrue((Path(exported["run_dir"]) / "corpus.jsonl").is_file())
+
     def test_raw_reasoning_flag_controls_serialized_blocks(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

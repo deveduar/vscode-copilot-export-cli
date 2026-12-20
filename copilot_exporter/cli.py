@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
+import io
 import json
 import sys
 from pathlib import Path
@@ -382,6 +384,145 @@ def _emit_json(payload: Dict[str, object]) -> None:
     print(json.dumps(payload, ensure_ascii=False, indent=2))
 
 
+def _launcher_option_args(items: Sequence[str]) -> List[str]:
+    value_flags = {
+        "filter": "--filter",
+        "last": "--last",
+        "order": "--order",
+        "sessions": "--sessions",
+        "since": "--since",
+    }
+    parsed: Dict[str, str] = {}
+    for item in items:
+        key, separator, value = item.partition("=")
+        key = key.strip().lower().replace("-", "_")
+        if not separator or not key or key in parsed:
+            raise ValueError(f"invalid or duplicate launcher option {item!r}")
+        if key not in value_flags:
+            raise ValueError(f"unsupported launcher option {key!r}")
+        parsed[key] = value.strip()
+
+    result: List[str] = []
+    for key, value in parsed.items():
+        result.extend([value_flags[key], value])
+    return result
+
+
+def run_launcher_command(argv: Sequence[str]) -> int:
+    parser = argparse.ArgumentParser(prog="copilot_export.py launcher")
+    parser.add_argument("command", choices=("manifest", "check", "export", "sessions", "source-probe"))
+    parser.add_argument("--source")
+    parser.add_argument("--action")
+    parser.add_argument("--output-dir")
+    parser.add_argument("--run-label")
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--option", action="append", default=[])
+    parser.add_argument("--json", action="store_true", required=True)
+    args = parser.parse_args(list(argv))
+
+    if args.command == "manifest":
+        print((Path(__file__).resolve().parents[1] / "launcher-exporter.json").read_text(encoding="utf-8"))
+        return 0
+
+    actions = {
+        "conversation": ["--format", "markdown", "--conversation"],
+        "markdown": ["--format", "markdown"],
+        "json": ["--format", "json"],
+        "corpus": ["--format", "corpus", "--jsonl-compact"],
+        "memory": ["--format", "memory"],
+        "prompts": ["--format", "markdown", "--content", "prompts"],
+        "answers": ["--format", "markdown", "--content", "answers"],
+        "reasoning": ["--format", "markdown", "--content", "reasoning"],
+        "tool-results": ["--format", "markdown", "--content", "tool-results"],
+        "full": [
+            "--format", "markdown", "--format", "json", "--format", "corpus",
+            "--format", "memory", "--jsonl-compact",
+        ],
+    }
+    try:
+        native_args: List[str] = []
+        if args.source:
+            native_args.extend(["--source", args.source])
+        native_args.extend(_launcher_option_args(args.option))
+
+        if args.command in {"check", "sessions", "source-probe"}:
+            native_args.extend(["--check" if args.command == "check" else "--list-sessions", "--json"])
+            stdout = io.StringIO()
+            stderr = io.StringIO()
+            with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+                result = main(native_args)
+            diagnostic = stderr.getvalue().strip()
+            if diagnostic:
+                print(diagnostic, file=sys.stderr)
+            try:
+                payload = json.loads(stdout.getvalue())
+            except json.JSONDecodeError:
+                payload = None
+            if not isinstance(payload, dict):
+                _emit_json({"status": "error", "error": diagnostic or "Copilot exporter returned invalid JSON"})
+                return EXIT_SOURCE_ERROR
+            if result == EXIT_NO_DATA or payload.get("status") == "no_data":
+                payload["status"] = "no_data"
+                _emit_json(payload)
+                return EXIT_NO_DATA
+            if result != EXIT_OK or payload.get("status") == "error":
+                payload["status"] = "error"
+                _emit_json(payload)
+                return EXIT_SOURCE_ERROR
+            payload["status"] = "ready"
+            _emit_json(payload)
+            return EXIT_OK
+
+        action = args.action or "conversation"
+        if action not in actions:
+            raise ValueError(f"unsupported action {action!r}; choose {', '.join(sorted(actions))}")
+        if not args.output_dir:
+            raise ValueError("export requires --output-dir")
+        output_root = Path(args.output_dir).expanduser()
+        before = {path.resolve() for path in output_root.iterdir() if path.is_dir()} if output_root.is_dir() else set()
+        native_args.extend(actions[action])
+        native_args.extend(["--label", args.run_label or action, "--output", str(output_root), "--quiet", "--no-progress"])
+        if args.dry_run:
+            native_args.append("--dry-run")
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            result = main(native_args)
+        diagnostic = stderr.getvalue().strip()
+        if diagnostic:
+            print(diagnostic, file=sys.stderr)
+        if result == EXIT_NO_DATA:
+            _emit_json({"status": "no_data", "no_data_reason": "no selected Copilot content", "sessions_found": 0})
+            return EXIT_NO_DATA
+        if result != EXIT_OK:
+            _emit_json({"status": "error", "error": diagnostic or "Copilot export failed"})
+            return EXIT_SOURCE_ERROR
+        if args.dry_run:
+            _emit_json({"status": "ok", "dry_run": True, "run_dir": None})
+            return EXIT_OK
+
+        added = [path for path in output_root.iterdir() if path.is_dir() and path.resolve() not in before]
+        if len(added) != 1:
+            _emit_json({"status": "error", "error": "could not identify the new Copilot run directory"})
+            return EXIT_SOURCE_ERROR
+        run_dir = added[0]
+        try:
+            metadata = json.loads((run_dir / "metadata.json").read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as error:
+            _emit_json({"status": "error", "error": f"cannot read run metadata: {error}"})
+            return EXIT_SOURCE_ERROR
+        _emit_json({
+            "status": "ok",
+            "run_dir": str(run_dir),
+            "sessions_found": metadata.get("total_sessions", 0),
+            "formats": metadata.get("formats", []),
+            "artifacts": metadata.get("written_files", []),
+        })
+        return EXIT_OK
+    except (OSError, ValueError) as error:
+        _emit_json({"status": "error", "error": str(error)})
+        return EXIT_SOURCE_ERROR
+
+
 def _readonly_error(
     args: argparse.Namespace,
     source_info: Dict[str, object],
@@ -573,6 +714,9 @@ def _combined_filter_key(
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     _configure_stdout()
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ["launcher"]:
+        return run_launcher_command(argv[1:])
     parser = build_parser()
     args = parser.parse_args(argv)
 
