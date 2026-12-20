@@ -2,7 +2,7 @@
 
 Notable product changes, reconstructed from the available development history. Dates describe development milestones, not versioned releases.
 
-## Unreleased
+## 2026-12
 
 ### Added
 
