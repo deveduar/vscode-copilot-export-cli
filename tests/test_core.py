@@ -18,7 +18,7 @@ from copilot_exporter.cli import (
     build_parser,
     main,
 )
-from copilot_exporter.discovery import default_user_dirs, discover
+from copilot_exporter.discovery import DiscoveryError, default_user_dirs, discover
 from copilot_exporter.filters import FilterOptions, filter_sessions, render_message
 from copilot_exporter.models import ContentPart, Message, Session, UsageRecord, to_epoch, to_iso
 from copilot_exporter.normalize import assemble
@@ -1131,6 +1131,33 @@ class AssemblyTests(unittest.TestCase):
 
 
 class CliTests(unittest.TestCase):
+    def test_launcher_reports_missing_automatic_source_as_no_data(self) -> None:
+        stdout = io.StringIO()
+        with patch(
+            "copilot_exporter.cli.discover",
+            side_effect=DiscoveryError("no automatically discovered storage"),
+        ), redirect_stdout(stdout), redirect_stderr(io.StringIO()):
+            result = main(["launcher", "check", "--json"])
+
+        payload = json.loads(stdout.getvalue())
+        self.assertEqual(result, EXIT_NO_DATA)
+        self.assertEqual(payload["status"], "no_data")
+        self.assertEqual(
+            payload["no_data_reason"],
+            "automatic_source_not_found",
+        )
+
+        stdout = io.StringIO()
+        with patch(
+            "copilot_exporter.cli.discover",
+            side_effect=DiscoveryError("configured source was not found"),
+        ), redirect_stdout(stdout), redirect_stderr(io.StringIO()):
+            result = main(
+                ["launcher", "check", "--source", "/missing", "--json"]
+            )
+        self.assertEqual(result, EXIT_SOURCE_ERROR)
+        self.assertEqual(json.loads(stdout.getvalue())["status"], "error")
+
     def test_launcher_protocol_check_probe_and_export(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

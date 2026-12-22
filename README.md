@@ -52,6 +52,8 @@ supported launcher options. Read-only operations return `ready`, `no_data`, or
 `error`; export returns `ok`, `no_data`, or `error`. With `--json`, stdout is a
 single protocol envelope and diagnostics use stderr. Exit code `0` is success,
 `2` is `no_data`, and `1` is an error.
+Missing storage during automatic discovery returns `no_data`; a missing
+explicitly selected source remains an error.
 
 For a concise Markdown conversation that keeps prompts, assistant answers, stored reasoning, and inline references while omitting standalone tool output:
 

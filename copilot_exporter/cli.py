@@ -776,9 +776,32 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         sources = discover(source=source, db_path=args.db, progress=progress)
     except DiscoveryError as error:
         if read_only:
+            if source is None and args.db is None:
+                if args.json_output:
+                    _emit_json(
+                        {
+                            "schema_version": 1,
+                            "tool": "copilot_export",
+                            "version": __version__,
+                            "ok": True,
+                            "status": "no_data",
+                            "source": _source_error_summary(source, args.db),
+                            "session_count": 0,
+                            "sessions_found": 0,
+                            "no_data_reason": "automatic_source_not_found",
+                            "error": None,
+                            "writes": False,
+                            "sessions": [],
+                        }
+                    )
+                elif not args.quiet:
+                    print("No automatically discovered chat storage was found.")
+                return EXIT_NO_DATA
             return _readonly_error(
                 args, _source_error_summary(source, args.db), str(error)
             )
+        if source is None and args.db is None:
+            return EXIT_NO_DATA
         print(f"error: {error}", file=sys.stderr)
         return EXIT_SOURCE_ERROR
 
