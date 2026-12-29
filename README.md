@@ -55,6 +55,19 @@ single protocol envelope and diagnostics use stderr. Exit code `0` is success,
 Missing storage during automatic discovery returns `no_data`; a missing
 explicitly selected source remains an error.
 
+Long Markdown session splitting can be enabled through launcher provider
+options. Add these keys to `[provider:copilot]` (or scope them from a system
+section with `provider.copilot.<option>`):
+
+```ini
+[provider:copilot]
+split_long_sessions = true
+max_session_md_bytes = 800000
+```
+
+Splitting is disabled by default. `max_session_md_bytes` and
+`max_session_md_mb` are optional and mutually exclusive.
+
 For a concise Markdown conversation that keeps prompts, assistant answers, stored reasoning, and inline references while omitting standalone tool output:
 
 ```bash
@@ -233,7 +246,7 @@ export/
 
 The workspace folder name uses its latest session date, a readable workspace name, and a short ID. Session filenames use the session date and title. This workspace grouping is unchanged for Markdown and JSON.
 
-Markdown files contain the conversation and session metadata in YAML frontmatter. Session JSON contains the session and its messages. When reported usage is available, it is included in Markdown frontmatter and JSON session data.
+Markdown files contain the conversation and session metadata in YAML frontmatter. Message headings include each message's source timestamp when available. Session JSON contains the session and its messages. When reported usage is available, it is included in Markdown frontmatter and JSON session data.
 
 `corpus.jsonl` contains the flat layout: typed content-part records with session, turn, role, timestamp, and content, plus usage records when available. `--jsonl-compact` stores shared session metadata in one header per session. This stream can feed a downstream RAG ingestion pipeline; chunking, embeddings, and prompt/answer dataset preparation are outside this exporter's scope.
 

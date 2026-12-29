@@ -8,6 +8,11 @@ Notable product changes, reconstructed from the available development history. D
 
 - Added `launcher-exporter.json` and the additive `launcher manifest|check|export|sessions|source-probe --json` protocol interface for `ai-export-launcher` v1. It maps launcher actions to the native CLI, derives export results from the current run metadata, and returns the manifest for remote launchers; native commands remain unchanged.
 
+### Changed
+
+- Markdown message headings now include the source message timestamp when available.
+- The launcher manifest declares opt-in long-session Markdown splitting and its byte/MiB size-limit options; provider options pass these through to the native CLI.
+
 ## 2026-11
 
 ### Added

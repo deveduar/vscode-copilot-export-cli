@@ -388,22 +388,34 @@ def _launcher_option_args(items: Sequence[str]) -> List[str]:
     value_flags = {
         "filter": "--filter",
         "last": "--last",
+        "max_session_md_bytes": "--max-session-md-bytes",
+        "max_session_md_mb": "--max-session-md-mb",
         "order": "--order",
         "sessions": "--sessions",
         "since": "--since",
     }
+    boolean_flags = {"split_long_sessions": "--split-long-sessions"}
     parsed: Dict[str, str] = {}
     for item in items:
         key, separator, value = item.partition("=")
         key = key.strip().lower().replace("-", "_")
         if not separator or not key or key in parsed:
             raise ValueError(f"invalid or duplicate launcher option {item!r}")
-        if key not in value_flags:
+        if key not in value_flags and key not in boolean_flags:
             raise ValueError(f"unsupported launcher option {key!r}")
         parsed[key] = value.strip()
 
     result: List[str] = []
     for key, value in parsed.items():
+        if key in boolean_flags:
+            normalized = value.lower()
+            if normalized in {"true", "1", "yes", "on"}:
+                result.append(boolean_flags[key])
+            elif normalized not in {"false", "0", "no", "off", ""}:
+                raise ValueError(f"launcher option {key!r} must be a boolean")
+            continue
+        if not value:
+            raise ValueError(f"launcher option {key!r} requires a value")
         result.extend([value_flags[key], value])
     return result
 

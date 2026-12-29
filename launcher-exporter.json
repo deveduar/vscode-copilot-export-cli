@@ -25,6 +25,21 @@
     "prompts": "prompts",
     "tools": "tool-results"
   },
+  "options": {
+    "split_long_sessions": {
+      "type": "boolean",
+      "default": false,
+      "description": "Split long Markdown sessions between messages."
+    },
+    "max_session_md_bytes": {
+      "type": "integer",
+      "description": "Maximum bytes per Markdown session file when splitting is enabled."
+    },
+    "max_session_md_mb": {
+      "type": "integer",
+      "description": "Maximum MiB per Markdown session file when splitting is enabled."
+    }
+  },
   "source_env": ["COPILOT_SOURCE"],
   "supports_dry_run": true
 }

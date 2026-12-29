@@ -17,6 +17,7 @@ from copilot_exporter.cli import (
     EXIT_SOURCE_ERROR,
     build_parser,
     main,
+    _launcher_option_args,
 )
 from copilot_exporter.discovery import DiscoveryError, default_user_dirs, discover
 from copilot_exporter.filters import FilterOptions, filter_sessions, render_message
@@ -30,6 +31,7 @@ from copilot_exporter.readers import (
 from copilot_exporter.writers import (
     _usage_summary,
     create_run_directory,
+    format_markdown_messages,
     split_markdown_session,
 )
 from copilot_exporter.discovery import workspace_for_path
@@ -274,6 +276,31 @@ def first_bundle(output: Path) -> Path:
 
 def latest_bundle(output: Path) -> Path:
     return sorted(path for path in output.iterdir() if path.is_dir())[-1]
+
+
+class MarkdownMessageTimestampTests(unittest.TestCase):
+    def test_message_headings_keep_user_and_assistant_timestamps(self) -> None:
+        markdown = format_markdown_messages([
+            Message("user", "Please help", "2026-12-29T10:11:12Z"),
+            Message("assistant", "Sure", "2026-12-29T10:11:15Z"),
+        ])
+
+        self.assertIn("### User · 2026-12-29T10:11:12Z", markdown)
+        self.assertIn("### Assistant · 2026-12-29T10:11:15Z", markdown)
+
+
+class LauncherOptionTests(unittest.TestCase):
+    def test_long_markdown_split_options_map_to_native_flags(self) -> None:
+        self.assertEqual(
+            _launcher_option_args([
+                "split_long_sessions=true",
+                "max_session_md_bytes=800000",
+            ]),
+            ["--split-long-sessions", "--max-session-md-bytes", "800000"],
+        )
+
+    def test_disabled_split_option_is_omitted(self) -> None:
+        self.assertEqual(_launcher_option_args(["split_long_sessions=false"]), [])
 
 
 class TimestampTests(unittest.TestCase):

@@ -331,7 +331,8 @@ def _format_markdown_message(message: Message) -> str:
         "assistant": "### Assistant",
         "omission": "### Context omitted",
     }.get(message.role, f"### {message.role.title()}")
-    return f"{heading}\n\n{message.content}\n"
+    timestamp = f" · {message.timestamp}" if message.timestamp else ""
+    return f"{heading}{timestamp}\n\n{message.content}\n"
 
 
 def format_markdown_messages(messages: Iterable[Message]) -> str:
