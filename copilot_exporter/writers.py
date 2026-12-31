@@ -39,7 +39,7 @@ class WriteOptions:
     sources: List[str] = field(default_factory=list)
     filter_metadata: Dict[str, Any] = field(default_factory=dict)
     filter_key: str = ""
-    split_long_sessions: bool = False
+    split_long_sessions: bool = True
     max_session_md_bytes: int = DEFAULT_MAX_SESSION_MD_BYTES
     corpus_compact: bool = False
     run_stamp: str = ""

@@ -299,8 +299,17 @@ class LauncherOptionTests(unittest.TestCase):
             ["--split-long-sessions", "--max-session-md-bytes", "800000"],
         )
 
-    def test_disabled_split_option_is_omitted(self) -> None:
-        self.assertEqual(_launcher_option_args(["split_long_sessions=false"]), [])
+    def test_disabled_split_option_maps_to_native_opt_out(self) -> None:
+        self.assertEqual(
+            _launcher_option_args(["split_long_sessions=false"]),
+            ["--no-split-long-sessions"],
+        )
+
+    def test_long_markdown_splitting_is_on_by_default_and_can_be_disabled(self) -> None:
+        self.assertTrue(build_parser().parse_args([]).split_long_sessions)
+        self.assertFalse(
+            build_parser().parse_args(["--no-split-long-sessions"]).split_long_sessions
+        )
 
 
 class TimestampTests(unittest.TestCase):

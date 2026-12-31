@@ -28,11 +28,12 @@
   "options": {
     "split_long_sessions": {
       "type": "boolean",
-      "default": false,
+      "default": true,
       "description": "Split long Markdown sessions between messages."
     },
     "max_session_md_bytes": {
       "type": "integer",
+      "default": 1000000,
       "description": "Maximum bytes per Markdown session file when splitting is enabled."
     },
     "max_session_md_mb": {

@@ -144,11 +144,20 @@ def build_parser() -> argparse.ArgumentParser:
             "metadata from part/usage records (requires --format corpus)."
         ),
     )
-    parser.add_argument(
+    split_group = parser.add_mutually_exclusive_group()
+    split_group.add_argument(
         "--split-long-sessions",
+        dest="split_long_sessions",
         action="store_true",
-        help="Split large per-session Markdown files without cutting messages.",
+        help="Split large per-session Markdown files without cutting messages (default).",
     )
+    split_group.add_argument(
+        "--no-split-long-sessions",
+        dest="split_long_sessions",
+        action="store_false",
+        help="Keep each session in one Markdown file.",
+    )
+    parser.set_defaults(split_long_sessions=True)
     split_limit = parser.add_mutually_exclusive_group()
     split_limit.add_argument(
         "--max-session-md-bytes",
@@ -394,7 +403,9 @@ def _launcher_option_args(items: Sequence[str]) -> List[str]:
         "sessions": "--sessions",
         "since": "--since",
     }
-    boolean_flags = {"split_long_sessions": "--split-long-sessions"}
+    boolean_flags = {
+        "split_long_sessions": ("--split-long-sessions", "--no-split-long-sessions")
+    }
     parsed: Dict[str, str] = {}
     for item in items:
         key, separator, value = item.partition("=")
@@ -410,8 +421,10 @@ def _launcher_option_args(items: Sequence[str]) -> List[str]:
         if key in boolean_flags:
             normalized = value.lower()
             if normalized in {"true", "1", "yes", "on"}:
-                result.append(boolean_flags[key])
-            elif normalized not in {"false", "0", "no", "off", ""}:
+                result.append(boolean_flags[key][0])
+            elif normalized in {"false", "0", "no", "off", ""}:
+                result.append(boolean_flags[key][1])
+            else:
                 raise ValueError(f"launcher option {key!r} must be a boolean")
             continue
         if not value:

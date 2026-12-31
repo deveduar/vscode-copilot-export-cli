@@ -55,18 +55,22 @@ single protocol envelope and diagnostics use stderr. Exit code `0` is success,
 Missing storage during automatic discovery returns `no_data`; a missing
 explicitly selected source remains an error.
 
-Long Markdown session splitting can be enabled through launcher provider
-options. Add these keys to `[provider:copilot]` (or scope them from a system
+Long Markdown session splitting is enabled by default for launcher exports and
+native Markdown exports. Parts split only between complete messages; a single
+message larger than the target remains intact. Disable it with
+`split_long_sessions = false` in launcher configuration or
+`--no-split-long-sessions` on the native CLI. The target is 1,000,000 bytes.
+Override it with these launcher provider options (or scope them from a system
 section with `provider.copilot.<option>`):
 
 ```ini
 [provider:copilot]
-split_long_sessions = true
 max_session_md_bytes = 800000
 ```
 
-Splitting is disabled by default. `max_session_md_bytes` and
-`max_session_md_mb` are optional and mutually exclusive.
+`max_session_md_bytes` and `max_session_md_mb` are optional and mutually
+exclusive. They adjust the target while splitting remains enabled; an explicit
+`split_long_sessions = false` still disables splitting.
 
 For a concise Markdown conversation that keeps prompts, assistant answers, stored reasoning, and inline references while omitting standalone tool output:
 

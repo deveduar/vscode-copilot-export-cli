@@ -11,7 +11,7 @@ Notable product changes, reconstructed from the available development history. D
 ### Changed
 
 - Markdown message headings now include the source message timestamp when available.
-- The launcher manifest declares opt-in long-session Markdown splitting and its byte/MiB size-limit options; provider options pass these through to the native CLI.
+- Long-session Markdown splitting is enabled by default and preserves complete messages; `--no-split-long-sessions` disables it. Launcher options can override the default and set a byte/MiB size target.
 
 ## 2026-11
 
